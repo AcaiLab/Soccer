@@ -42,7 +42,7 @@ from sklearn.metrics import classification_report  # noqa: E402
 from sklearn.model_selection import GroupShuffleSplit  # noqa: E402
 from sklearn.pipeline import Pipeline  # noqa: E402
 
-from soccer.config import data_path, dropped_labels, load_config  # noqa: E402
+from soccer.config import data_path, dropped_labels, label_merges, load_config  # noqa: E402
 from soccer.game_flow import CATEGORICAL, FEATURES, NUMERIC, encoder  # noqa: E402
 from soccer.metrics import classification_scores  # noqa: E402
 
@@ -95,6 +95,7 @@ def main(argv=None):
     df = pd.read_csv(args.features, keep_default_na=False)
     if not args.keep_all_labels:
         df = df[~df["label"].isin(dropped_labels(cfg))].reset_index(drop=True)
+        df["label"] = df["label"].replace(label_merges(cfg))
     for c in CATEGORICAL:
         df[c] = df[c].astype(str)
     print(f"Events: {len(df)}  matches: {df['match_id'].nunique()}  leagues: {df['league'].nunique()}")

@@ -1,6 +1,6 @@
 import pytest
 
-from soccer.config import data_path, dropped_labels, load_config
+from soccer.config import data_path, dropped_labels, label_merges, load_config
 from soccer.dropbox import DropboxSharedLink, TokenExpired
 
 
@@ -14,6 +14,10 @@ def test_dropped_labels_cover_junk_and_graphics():
     labels = dropped_labels(load_config())
     assert {"unknown", "wcl-icon-settings-info-rounded", "statistics_and_summary"} <= labels
     assert "corner" not in labels
+
+
+def test_second_yellow_is_merged_into_red():
+    assert label_merges(load_config()) == {"second_yellow_card": "red_card"}
 
 
 def test_missing_credentials_fail_clearly(no_dropbox_env):

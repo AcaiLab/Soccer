@@ -27,7 +27,7 @@ from sklearn.manifold import TSNE
 from sklearn.metrics import adjusted_rand_score
 
 from soccer.annotations import tag_to_seconds
-from soccer.config import data_path, dropped_labels, load_config
+from soccer.config import data_path, dropped_labels, label_merges, load_config
 from soccer.features import center_per_group, load_temporal, mean_pool
 from soccer.frames import scan_events, select_frames
 from soccer.manifest import manifest_games, normalize_game_id
@@ -109,7 +109,7 @@ def main(argv=None):
 
     seed = cfg["seed"]
     features_dir = pathlib.Path(args.features_dir or data_path(cfg, "features") / f"temporal_{prefix}")
-    tf = load_temporal(features_dir, games=manifest_games(cfg)).drop_labels(dropped_labels(cfg))
+    tf = load_temporal(features_dir, games=manifest_games(cfg)).drop_labels(dropped_labels(cfg)).merge_labels(label_merges(cfg))
     masks = tf.masks
     if args.window:
         offs = frame_offsets(args.frames_dir or data_path(cfg, "frames"), tf.masks.shape[1])

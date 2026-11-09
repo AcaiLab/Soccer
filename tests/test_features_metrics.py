@@ -57,6 +57,9 @@ def test_load_temporal_normalises_game_ids(tmp_path):
     assert list(tf.games) == ["31", "07"]
     kept = tf.drop_labels({"unknown"})
     assert len(kept) == 1 and kept.labels[0] == "corner" and kept.features.shape == (1, 4, 2)
+    merged = tf.merge_labels({"unknown": "corner"})
+    assert list(merged.labels) == ["corner", "corner"] and list(tf.labels) == ["corner", "unknown"]
+    assert tf.merge_labels({}) is tf
 
 
 def test_purity_and_its_random_baseline():
@@ -107,3 +110,29 @@ def test_load_temporal_can_keep_only_manifest_games(tmp_path):
                         halves=np.array(["1", "1"]), event_tags=np.array(["00-10.000", "00-20.000"]))
     tf = load_temporal(tmp_path, games=["1"])
     assert list(tf.games) == ["01"] and tf.features.shape[0] == 1
+
+
+def test_window_keeps_frames_in_range_packed_to_the_front():
+    from soccer.features import TemporalFeatures
+    feats = np.arange(2 * 4 * 1, dtype=np.float32).reshape(2, 4, 1) + 1
+    masks = np.array([[True, True, True, True], [True, True, False, False]])
+    offsets = np.array([[-2.0, -1.0, 0.0, 1.0], [0.0, 1.0, np.nan, np.nan]])
+    tf = TemporalFeatures(feats, masks, np.array(["a", "b"]), np.array(["01", "01"]),
+                          np.array(["1", "1"]), np.array(["00-10.000", "00-20.000"]))
+    w = tf.window(offsets, before_sec=1, after_sec=0)
+    assert w.masks.tolist() == [[True, True], [True, False]]
+    assert w.features[:, :, 0].tolist() == [[2.0, 3.0], [5.0, 0.0]]  # frames at -1 s and 0 s; padding zero
+
+
+def test_frame_offsets_from_frame_filenames(tmp_path):
+    from soccer.features import TemporalFeatures, frame_offsets
+    d = tmp_path / "game_01_half_1" / "frames" / "corner"
+    d.mkdir(parents=True)
+    for t in ("00-09.000", "00-10.000", "00-11.000"):
+        (d / f"corner_frame_00-10.000_t{t}.jpg").write_bytes(b"")
+    tf = TemporalFeatures(np.zeros((2, 3, 1), np.float32), np.array([[True] * 3, [True, False, False]]),
+                          np.array(["corner", "corner"]), np.array(["01", "01"]), np.array(["1", "1"]),
+                          np.array(["00-10.000", "00-30.000"]))
+    offsets, mismatched = frame_offsets(tf, tmp_path)
+    assert offsets[0].tolist() == [-1.0, 0.0, 1.0]
+    assert mismatched == 1 and np.isnan(offsets[1]).all()  # second event has no frames on disk

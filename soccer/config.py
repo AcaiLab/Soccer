@@ -59,6 +59,11 @@ def dropped_labels(cfg: dict) -> set[str]:
     return set(labels.get("junk", [])) | set(labels.get("non_visual", []))
 
 
+def label_merges(cfg: dict) -> dict[str, str]:
+    """Labels folded into another one ({old: new}) before clustering and classification."""
+    return dict(cfg.get("labels", {}).get("merge") or {})
+
+
 def s3_uri(cfg: dict, sub: str) -> str:
     """<s3_root>/<sub>, with s3_root from $SOCCER_S3_ROOT or the config file."""
     root = os.environ.get("SOCCER_S3_ROOT") or cfg.get("s3_root")

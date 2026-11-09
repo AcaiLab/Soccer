@@ -58,5 +58,9 @@ labels:
   # empty labels. Non-visual: broadcast graphics with no on-pitch event.
   junk: [unknown, wcl-icon-settings-info-rounded]
   non_visual: [statistics_and_summary, show_added_time]
+  # Folded into another label ({old: new}). A second yellow is sent off like a
+  # straight red, and has too few events to learn on its own (Week 6 feedback).
+  # The label set is frozen from here on.
+  merge: {second_yellow_card: red_card}
 
 seed: 42

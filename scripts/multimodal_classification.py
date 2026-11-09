@@ -36,7 +36,14 @@ import pandas as pd  # noqa: E402
 from sklearn.metrics import classification_report  # noqa: E402
 
 from soccer.annotations import match_minute, tag_to_seconds  # noqa: E402
-from soccer.config import data_path, dropped_labels, encoder_label, load_config, repo_path  # noqa: E402
+from soccer.config import (  # noqa: E402
+    data_path,
+    dropped_labels,
+    encoder_label,
+    label_merges,
+    load_config,
+    repo_path,
+)
 from soccer.evaluation import (  # noqa: E402
     SELECTION,
     format_test_summary,
@@ -76,7 +83,7 @@ def main(argv=None):
 
     tf = load_temporal(args.dino_features, games=manifest_games(cfg))
     if not args.keep_all_labels:
-        tf = tf.drop_labels(dropped_labels(cfg))
+        tf = tf.drop_labels(dropped_labels(cfg)).merge_labels(label_merges(cfg))
     gf = pd.read_csv(args.game_flow_features, keep_default_na=False)
     for c in CATEGORICAL:
         gf[c] = gf[c].astype(str)

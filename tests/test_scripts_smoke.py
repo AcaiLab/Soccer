@@ -184,3 +184,21 @@ def test_sequence_classifier(data):
     for seed, group in preds.groupby("seed"):  # each seed's saved predictions give its reported accuracy
         acc = (group.label == group.pred).mean()
         assert abs(acc - by_seed.set_index("seed").loc[int(seed), "Accuracy"]) < 1e-9
+    for name in ("sequence_test_predictions.csv", "sequence_val_predictions.csv"):
+        p = pd.read_csv(out / name)
+        assert p.confidence.between(0, 1).all() and (p.confidence >= p.confidence2).all()
+        assert (p.pred != p.pred2).all()
+
+
+def test_sequence_classifier_val_only_writes_no_test_results(data):
+    pytest.importorskip("torch")
+    import sequence_classifier
+
+    out = data / "seq_val"
+    sequence_classifier.main(["--features", str(data / "temporal"), "--out-dir", str(out), "--epochs", "2",
+                              "--hidden-dim", "16", "--device", "cpu", "--seeds", "1", "--models", "BiLSTM",
+                              "--val-only"])
+    assert set(pd.read_csv(out / "sequence_results.csv").model) == {"BiLSTM"}
+    assert "no test scores" in (out / "sequence_validation_report.txt").read_text()
+    assert not (out / "sequence_test_predictions.csv").exists()
+    assert not (out / "sequence_test_by_seed.csv").exists()

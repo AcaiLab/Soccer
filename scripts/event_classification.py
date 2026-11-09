@@ -31,7 +31,14 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from sklearn.metrics import ConfusionMatrixDisplay, classification_report, confusion_matrix  # noqa: E402
 
-from soccer.config import data_path, dropped_labels, encoder_label, load_config, repo_path  # noqa: E402
+from soccer.config import (  # noqa: E402
+    data_path,
+    dropped_labels,
+    encoder_label,
+    label_merges,
+    load_config,
+    repo_path,
+)
 from soccer.evaluation import (  # noqa: E402
     SELECTION,
     format_test_summary,
@@ -83,7 +90,7 @@ def main(argv=None):
     out_dir.mkdir(parents=True, exist_ok=True)
     tf = load_temporal(args.dino_features, games=manifest_games(cfg))
     if not args.keep_all_labels:
-        tf = tf.drop_labels(dropped_labels(cfg))
+        tf = tf.drop_labels(dropped_labels(cfg)).merge_labels(label_merges(cfg))
     split = split_by_game(tf.games, tf.labels, load_manifest(repo_path(cfg, "manifest")),
                           args.val_games, args.test_games)
     print(f"Events: train={split.train.sum()} val={split.val.sum()} test={split.test.sum()}")

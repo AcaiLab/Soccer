@@ -43,7 +43,7 @@ import torch.nn as nn  # noqa: E402
 import torch.nn.functional as F  # noqa: E402
 from torch.utils.data import DataLoader, Dataset  # noqa: E402
 
-from soccer.config import data_path, dropped_labels, load_config, repo_path  # noqa: E402
+from soccer.config import data_path, dropped_labels, label_merges, load_config, repo_path  # noqa: E402
 from soccer.encoding import pick_device  # noqa: E402
 from soccer.features import load_temporal, mean_pool  # noqa: E402
 from soccer.manifest import (  # noqa: E402
@@ -157,7 +157,7 @@ def main(argv=None):
 
     tf = load_temporal(args.features_dir, games=manifest_games(cfg))
     if not args.keep_all_labels:
-        tf = tf.drop_labels(dropped_labels(cfg))
+        tf = tf.drop_labels(dropped_labels(cfg)).merge_labels(label_merges(cfg))
     feat = mean_pool(tf.features, tf.masks)
     train_idx = np.flatnonzero(np.isin(tf.games, train_games))
     missing = sorted(set(train_games) - set(tf.games))

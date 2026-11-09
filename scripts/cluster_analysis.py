@@ -44,7 +44,7 @@ from sklearn.decomposition import PCA  # noqa: E402
 from sklearn.manifold import TSNE  # noqa: E402
 from sklearn.metrics import silhouette_score  # noqa: E402
 
-from soccer.config import data_path, dropped_labels, load_config  # noqa: E402
+from soccer.config import data_path, dropped_labels, label_merges, load_config  # noqa: E402
 from soccer.features import center_per_group, l2_normalize, load_temporal, mean_pool  # noqa: E402
 from soccer.manifest import (
     manifest_games,  # noqa: E402
@@ -168,7 +168,7 @@ def main(argv=None):
 
     tf = load_temporal(features_dir, games=manifest_games(cfg))
     n_before = len(tf)
-    tf = tf.drop_labels(drop)
+    tf = tf.drop_labels(drop).merge_labels({} if args.keep_all_labels else label_merges(cfg))
     print(f"Events: {len(tf)} ({n_before - len(tf)} with dropped labels removed), "
           f"games: {len(set(tf.games))}, frames tensor {tf.features.shape}")
 

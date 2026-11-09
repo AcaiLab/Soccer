@@ -34,7 +34,7 @@ from sklearn.cluster import KMeans  # noqa: E402
 from sklearn.manifold import TSNE  # noqa: E402
 from sklearn.metrics import silhouette_score  # noqa: E402
 
-from soccer.config import data_path, dropped_labels, encoder_label, load_config  # noqa: E402
+from soccer.config import data_path, dropped_labels, encoder_label, label_merges, load_config  # noqa: E402
 from soccer.features import load_temporal, mean_pool  # noqa: E402
 from soccer.manifest import manifest_games  # noqa: E402
 from soccer.metrics import clustering_scores, game_vs_event_scores  # noqa: E402
@@ -90,7 +90,7 @@ def main(argv=None):
 
     tf = load_temporal(args.dino_features, games=manifest_games(cfg))
     if not args.keep_all_labels:
-        tf = tf.drop_labels(dropped_labels(cfg))
+        tf = tf.drop_labels(dropped_labels(cfg)).merge_labels(label_merges(cfg))
     cont = np.load(pathlib.Path(args.contrastive_features) / "contrastive_embeddings.npz")
     if "train_games" not in cont.files:
         raise SystemExit("These embeddings do not record their training games (made by the old, leaky "

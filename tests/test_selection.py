@@ -2,7 +2,7 @@ import numpy as np
 
 from soccer import evaluation
 from soccer.config import REPO_ROOT, encoder_label, load_config
-from soccer.evaluation import Split, select_on_validation
+from soccer.evaluation import Split, prediction_rows, select_on_validation
 
 
 class FixedPredictions:
@@ -44,3 +44,14 @@ def test_accuracy_breaks_macro_f1_ties():
 def test_encoder_label_names_the_configured_encoder():
     assert encoder_label(load_config(REPO_ROOT / "configs" / "pipeline.yaml")) == "DINOv2"
     assert encoder_label(load_config(REPO_ROOT / "configs" / "pipeline_matchvision.yaml")) == "MatchVision"
+
+
+def test_prediction_rows_add_confidence_and_runner_up():
+    probs = np.array([[0.7, 0.2, 0.1], [0.1, 0.3, 0.6]])
+    df = prediction_rows(["1", "1"], ["1", "2"], ["00-10.000", "00-20.000"], ["a", "b"], ["a", "c"],
+                         seed=42, probs=probs, classes=["a", "b", "c"])
+    assert list(df.columns) == ["seed", "game", "half", "event_tag", "label", "pred",
+                                "confidence", "pred2", "confidence2"]
+    assert list(df.pred2) == ["b", "b"] and list(df.confidence) == [0.7, 0.6]
+    assert list(df.confidence2) == [0.2, 0.3]
+    assert "confidence" not in prediction_rows(["1"], ["1"], ["x"], ["a"], ["a"]).columns

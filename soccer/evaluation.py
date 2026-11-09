@@ -114,12 +114,22 @@ def select_on_validation(feature_sets: dict[str, np.ndarray], labels: np.ndarray
     return rows, chosen
 
 
-def prediction_rows(games, halves, event_tags, y_true, y_pred, seed=None) -> pd.DataFrame:
+def prediction_rows(games, halves, event_tags, y_true, y_pred, seed=None, probs=None, classes=None) -> pd.DataFrame:
     """One row per test event (game, half, event tag, true label, prediction), so results can be
-    pooled across runs and folds and errors inspected event by event."""
+    pooled across runs and folds and errors inspected event by event.
+
+    With `probs` (events x classes, rows summing to 1) and `classes` (column names), also the
+    model's confidence in its prediction and its runner-up guess: confidence, pred2, confidence2.
+    """
     df = pd.DataFrame({"game": np.asarray(games).astype(str), "half": np.asarray(halves).astype(str),
                        "event_tag": np.asarray(event_tags).astype(str), "label": np.asarray(y_true),
                        "pred": np.asarray(y_pred)})
+    if probs is not None:
+        order = np.argsort(-probs, axis=1)
+        rows = np.arange(len(probs))
+        df["confidence"] = probs[rows, order[:, 0]].round(4)
+        df["pred2"] = np.asarray(classes)[order[:, 1]]
+        df["confidence2"] = probs[rows, order[:, 1]].round(4)
     if seed is not None:
         df.insert(0, "seed", seed)
     return df
