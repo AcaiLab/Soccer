@@ -26,6 +26,10 @@ import numpy as np
 import torch
 from PIL import Image
 
+# Whole-frame input for DINOv2 (patch size 14): 16 x 28 patches, about 16:9, the same height
+# as the default 224 centre crop. DINOv2 interpolates its position embeddings to this grid.
+FULL_FRAME_SIZE = {"height": 224, "width": 392}
+
 # ---------------------------------------------------------------------------
 # Abstract base
 # ---------------------------------------------------------------------------
@@ -116,17 +120,20 @@ class DINOv2Encoder(BaseEncoder):
         facebook/dinov2-large   -> 1024-dim
     """
 
-    def __init__(self, model_name: str, device: str) -> None:
+    def __init__(self, model_name: str, device: str, full_frame: bool = False) -> None:
         from transformers import AutoImageProcessor, AutoModel
 
         self.device = device
+        # The default processor resizes to a 256 short edge and centre-crops 224x224, which keeps
+        # about 43% of a 16:9 frame. full_frame resizes the whole frame instead, with no crop.
+        self._proc_kwargs = {"do_center_crop": False, "size": dict(FULL_FRAME_SIZE)} if full_frame else {}
         self._processor = AutoImageProcessor.from_pretrained(model_name)
         self._model = AutoModel.from_pretrained(model_name).to(device)
         self._model.eval()
 
         # Probe embed_dim
         dummy = Image.new("RGB", (224, 224))
-        inputs = self._processor(images=[dummy], return_tensors="pt")
+        inputs = self._processor(images=[dummy], return_tensors="pt", **self._proc_kwargs)
         with torch.no_grad():
             outputs = self._model(
                 **{k: v.to(device) for k, v in inputs.items()}
@@ -142,7 +149,7 @@ class DINOv2Encoder(BaseEncoder):
         if not images:
             return np.empty((0, self._embed_dim), dtype=np.float32)
 
-        inputs = self._processor(images=images, return_tensors="pt")
+        inputs = self._processor(images=images, return_tensors="pt", **self._proc_kwargs)
         inputs = {k: v.to(self.device) for k, v in inputs.items()}
 
         with torch.no_grad():
@@ -157,7 +164,7 @@ class DINOv2Encoder(BaseEncoder):
 # Factory
 # ---------------------------------------------------------------------------
 
-def build_encoder(model_name: str, device: str) -> BaseEncoder:
+def build_encoder(model_name: str, device: str, full_frame: bool = False) -> BaseEncoder:
     """
     Return the correct encoder based on the model name string.
 
@@ -171,8 +178,11 @@ def build_encoder(model_name: str, device: str) -> BaseEncoder:
         build_encoder("facebook/dinov2-large", "cuda")        -> DINOv2Encoder (1024-dim)
     """
     if "clip" in model_name.lower():
+        if full_frame:
+            raise ValueError("full_frame is only supported for DINOv2-style models, not CLIP")
         print(f"[build_encoder] CLIP model    -> CLIPEncoder  ({model_name})")
         return CLIPEncoder(model_name, device)
     else:
-        print(f"[build_encoder] Non-CLIP model -> DINOv2Encoder ({model_name})")
-        return DINOv2Encoder(model_name, device)
+        crop = "whole frame, no crop" if full_frame else "centre crop"
+        print(f"[build_encoder] Non-CLIP model -> DINOv2Encoder ({model_name}, {crop})")
+        return DINOv2Encoder(model_name, device, full_frame=full_frame)
