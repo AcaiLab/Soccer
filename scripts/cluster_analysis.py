@@ -136,9 +136,11 @@ class Analysis:
         path = self.out_dir / filename
         path.parent.mkdir(parents=True, exist_ok=True)
         plt.tight_layout()
-        fig.savefig(path, dpi=150, bbox_inches="tight")
+        fig.savefig(path, dpi=300, bbox_inches="tight")
+        vector_path = path.with_suffix(".svg")
+        fig.savefig(vector_path, bbox_inches="tight")
         plt.close(fig)
-        print(f"  Saved -> {path}")
+        print(f"  Saved -> {path} and {vector_path}")
 
 
 def main(argv=None):

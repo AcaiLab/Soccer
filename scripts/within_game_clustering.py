@@ -88,7 +88,9 @@ def main(argv=None):
                                            markersize=7, label=c) for c in present],
                        fontsize=7, loc="lower left", ncol=2, framealpha=0.7, handlelength=1)
         plt.tight_layout()
-        fig.savefig(out_dir / f"game_{g}.png", dpi=150, bbox_inches="tight")
+        png_path = out_dir / f"game_{g}.png"
+        fig.savefig(png_path, dpi=300, bbox_inches="tight")
+        fig.savefig(png_path.with_suffix(".svg"), bbox_inches="tight")
         plt.close(fig)
 
     df = pd.DataFrame(rows)

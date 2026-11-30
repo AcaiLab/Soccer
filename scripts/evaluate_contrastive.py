@@ -66,9 +66,11 @@ def scatter_pair(maps, colors, cmap, vmax, titles, suptitle, path, handles=None)
     if handles:
         axes[0].legend(handles=handles, fontsize=6, loc="lower left", ncol=2, framealpha=0.7, handlelength=1)
     plt.tight_layout()
-    fig.savefig(path, dpi=150, bbox_inches="tight")
+    fig.savefig(path, dpi=300, bbox_inches="tight")
+    vector_path = path.with_suffix(".svg")
+    fig.savefig(vector_path, bbox_inches="tight")
     plt.close(fig)
-    print(f"Saved -> {path}")
+    print(f"Saved -> {path} and {vector_path}")
 
 
 def main(argv=None):
