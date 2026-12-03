@@ -2,11 +2,12 @@ import sys
 import types
 
 import pytest
-import torch
 from PIL import Image
 
-from scripts.temporal_clip_features import cache_meta, default_out
-from soccer.encoders import FULL_FRAME_SIZE, build_encoder
+torch = pytest.importorskip("torch")  # CI installs without torch
+
+from scripts.temporal_clip_features import cache_meta, default_out  # noqa: E402
+from soccer.encoders import FULL_FRAME_SIZE, build_encoder  # noqa: E402
 
 
 class FakeProcessor:
