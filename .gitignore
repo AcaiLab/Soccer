@@ -87,3 +87,6 @@ dist/
 *.tfvars
 !*.tfvars.example
 infra/build/
+
+# Progress reports, figures and commentary examples stay local, never in git
+docs/reports/
