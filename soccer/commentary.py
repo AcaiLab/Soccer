@@ -274,6 +274,13 @@ def hedge(facts: dict) -> dict:
 # Said when the classifier is too unsure to name the event at all.
 NEUTRAL_LINE = "Play continues; it is not clear what just happened."
 
+
+def two_option_line(first: dict, second: dict) -> dict[str, str]:
+    """When the model is torn between two events: name both as possibilities and claim nothing
+    else (no rule explanation or consequence, since those would belong to one of the two)."""
+    a, b = _fix_article(first["plain_event"]), _fix_article(second["plain_event"])
+    return dict.fromkeys(("beginner", "expert", "low_vision"), f"It looks like {a}, or possibly {b}.")
+
 # ---------------------------------------------------------------------------
 # Grammar helpers
 # ---------------------------------------------------------------------------
